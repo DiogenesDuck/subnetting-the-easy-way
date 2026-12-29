@@ -8,7 +8,7 @@ An interactive page for learning IPv4 subnetting, which I use for CompTIA Networ
 
 ## Use it
 
-Download `index.html` and open it in a browser. There is nothing to install. Your quiz stats stay in your own browser. The page loads its fonts from Google Fonts and falls back to your system fonts when you're offline.
+**[Open it in your browser](https://diogenesduck.github.io/subnetting-the-easy-way/)**. To use it offline, download `index.html` and open that. There is nothing to install. Your quiz stats stay in your own browser. The page loads its fonts from Google Fonts and falls back to your system fonts when you're offline.
 
 ## Where it came from
 
