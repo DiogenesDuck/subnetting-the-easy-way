@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subnetting, the easy way</title>
+<meta name="claude:search" content="An interactive IPv4 subnetting course for CompTIA Network+ study. A playground shows an address's 32 bits split into network and host parts as you drag the prefix, then short lessons cover CIDR, masks, the magic number method, network and broadcast addresses, usable hosts and subnet sizing. A quiz with random problems tracks which question types you miss and serves more of those. Steel-grey control-panel look with red accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#0b0d0f,#eef1f3);--mut:light-dark(#47515a,#a3adb6);--card:light-dark(#fff,#20262b);--line:light-dark(#b7c0c7,#333b42);--red:#e8251a;--redt:light-dark(#c11a10,#ff5a4f);--ok:light-dark(#11703a,#4cd78a);--hb:light-dark(#eef1f3,#2b3238)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,6vw,52px)}h2{font-size:clamp(26px,4vw,36px)}h3{font-size:19px;line-height:1.2}
+p{margin:.5em 0;max-width:68ch}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.95em}
+code{overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{padding:28px 0 8px}
+header p{color:var(--mut);font-size:17px}
+.scroll{overflow-x:auto;display:flex;gap:8px;padding:10px 0;scrollbar-width:none}
+.scroll a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--card);padding:9px 14px;border-radius:999px;font-weight:500;font-size:15px}
+.scroll a:hover{border-color:var(--red)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5;background:var(--bg)}}
+html{scroll-padding-top:72px}
+.play{background:#0b0d0f;color:#eef1f3;border-radius:18px;padding:20px;margin:14px 0 8px;display:grid;gap:18px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media(max-width:800px){.play{grid-template-columns:minmax(0,1fr)}}
+.play label{font-size:14px;color:#a3adb6;display:block;margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+input[type=text]{font:500 17px ui-monospace,Menlo,monospace;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:46px;width:100%}
+.play input[type=text]{background:#1c2226;color:#fff;border-color:#3a434a}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--red);height:44px}
+.pfx{font:700 44px/1 "Inter Tight",sans-serif;color:var(--red)}
+.bits{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:6px}
+.oct{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.oct .v{grid-column:1/-1;font-size:13px;color:#a3adb6;text-align:center;margin-top:2px}
+.b{font:600 14px/30px ui-monospace,monospace;text-align:center;border-radius:4px;background:#2b3238;color:#cfd6dc}
+.b.n{background:var(--red);color:#fff}
+.legend{font-size:14px;color:#a3adb6;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.ro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ro div{background:#1c2226;border-radius:10px;padding:10px 12px}
+.ro span{display:block;font-size:13px;color:#a3adb6}
+.ro b{font:600 17px ui-monospace,monospace;overflow-wrap:anywhere}
+.ro .big b{font-size:26px;color:#ff5a4f}
+.steps{font-size:15px;color:#cfd6dc;margin:8px 0 0;padding-left:20px}
+.steps li{margin:3px 0}
+section{padding:34px 0;border-top:1px solid var(--line)}
+.two{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:14px;padding:16px 18px}
+.ex{border-left:4px solid var(--red)}
+.ex h3{margin-bottom:.3em}
+.ex ol{padding-left:20px;margin:.3em 0}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:3.2em 3.6em minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
+.bar .t{background:var(--hb);border-radius:6px;height:26px;overflow:hidden}
+.bar .f{height:100%;background:var(--ink);color:var(--bg);font:600 13px/26px ui-monospace,monospace;padding-left:8px;white-space:nowrap}
+.note{font-size:14px;color:var(--mut)}
+button{font:600 16px Inter,sans-serif;min-height:46px;padding:10px 18px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.small{min-height:44px;padding:8px 14px;font-size:15px}
+.quiz{display:grid;gap:22px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){.quiz{grid-template-columns:minmax(0,1fr)}}
+.qcard{background:var(--card);border-radius:16px;padding:20px;border-top:6px solid var(--red)}
+.qtype{font-size:14px;color:var(--mut);font-weight:600}
+.qtext{font:600 22px/1.3 "Inter Tight",sans-serif;margin:6px 0 14px}
+.qtext code{font-size:.95em;background:var(--hb);padding:1px 6px;border-radius:6px}
+.fb{margin-top:14px;border-radius:12px;padding:12px 14px;background:var(--hb)}
+.fb.good h3{color:var(--ok)}.fb.bad h3{color:var(--redt)}
+.fb ol{padding-left:20px;margin:.3em 0}
+.score{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px}
+.score div b{display:block;font:700 30px/1 "Inter Tight",sans-serif}
+.score div span{font-size:13px;color:var(--mut)}
+.wk{display:grid;gap:8px}
+.wk .r{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px}
+.wk .t{height:14px;background:var(--hb);border-radius:7px;overflow:hidden}
+.wk .f{height:100%;border-radius:7px}
+.wk .p{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+.wk .r.weak .n{color:var(--redt);font-weight:600}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.modes button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.lad{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;text-align:center}
+.lad span{font:600 clamp(12px,3.4vw,17px)/1.4 ui-monospace,monospace;color:var(--mut)}
+.lad button{padding:0;font:700 22px/1 ui-monospace,monospace;background:var(--hb);color:var(--ink);border-color:var(--line)}
+.lad button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.sum{font:600 17px/1.4 ui-monospace,monospace;margin-top:12px;overflow-wrap:anywhere}
+.credit{border-left:4px solid var(--red);padding:2px 0 2px 14px;margin:18px 0 0}
+footer{padding:26px 0 40px;color:var(--mut);font-size:14px}
+@media(prefers-reduced-motion:no-preference){.b{transition:background .15s}.wk .f,.bar .f{transition:width .3s}}
+</style>
+</head>
+<body>
+<header class="wrap">
+<h1>Subnetting, the easy way</h1>
+<p>Drag the slider. Red bits are the network, grey bits are the hosts. Everything else on this page is just that picture, explained.</p>
+</header>
+
+<div class="wrap">
+<div class="play" id="play">
+ <div>
+  <div class="row">
+   <div style="flex:1 1 200px"><label for="pip">IP address</label><input type="text" id="pip" value="192.168.10.77" inputmode="decimal" autocomplete="off" spellcheck="false"></div>
+   <div style="flex:0 0 auto"><span class="pfx" id="pfxv">/27</span></div>
+  </div>
+  <label for="pp" style="margin-top:10px">Prefix length (how many network bits)</label>
+  <input type="range" id="pp" min="8" max="32" value="27">
+  <div class="bits" id="bits"></div>
+  <div class="legend"><i style="background:#e8251a"></i>network bits &nbsp; <i style="background:#2b3238"></i>host bits</div>
+ </div>
+ <div>
+  <div class="ro" id="ro"></div>
+  <ol class="steps" id="psteps"></ol>
+ </div>
+</div>
+</div>
+
+<nav class="wrap" aria-label="Sections"><div class="scroll">
+ <a href="#binary">1. The binary row</a><a href="#cidr">2. CIDR and masks</a><a href="#magic">3. The magic number</a><a href="#netbc">4. Network and broadcast</a><a href="#hosts">5. Usable hosts</a><a href="#sizing">6. Sizing subnets</a><a href="#quiz">Quiz</a>
+</div></nav>
+
+<main class="wrap">
+<section id="binary">
+ <h2>Binary is eight numbers and an on/off switch</h2>
+ <div class="two">
+  <div>
+   <p>Write 128, 64, 32, 16, 8, 4, 2, 1 across the top. Each number is double the one to its right. Underneath, put a 1 if that spot is on and a 0 if it's off.</p>
+   <p><b>Binary to decimal:</b> add up the spots that are on.</p>
+   <p><b>Decimal to binary:</b> go left to right. If the number is at least the spot's value, write a 1 and subtract it. If not, write a 0.</p>
+   <p class="note">For 172: 172 − 128 = 44, 64 doesn't fit, 44 − 32 = 12, 16 doesn't fit, 12 − 8 = 4, 4 − 4 = 0. That gives 10101100.</p>
+   <p class="credit">The instructor who taught me this in community college had designed networks for a major company. Binary finally clicked, and I've been obsessed with networking ever since.</p>
+  </div>
+  <div class="card">
+   <h3>Tap a 1 or 0 to flip it</h3>
+   <div class="lad" id="lad"></div>
+   <div class="sum" id="ladsum" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<section id="cidr">
+ <h2>A /27 just means 27 ones, then zeros</h2>
+ <div class="two">
+  <div>
+   <p>An IPv4 address is 32 bits, written as four 8-bit octets. The prefix (the <code>/27</code> part, called CIDR notation) says how many bits from the left belong to the network. The rest belong to hosts.</p>
+   <p>The subnet mask is the same idea written as dotted decimal: write 27 ones, pad with zeros to 32, and convert each octet. <code>11111111.11111111.11111111.11100000</code> is <code>255.255.255.224</code>.</p>
+   <p>So every octet of a mask is either 255 (all network), 0 (all host), or one of only eight values. Learn those eight and you never need to convert binary again.</p>
+  </div>
+  <div class="card">
+   <h3>The only eight mask values you'll ever see</h3>
+   <p class="note">Ones in the octet, the mask value, and the block size it gives</p>
+   <div class="bars" id="mbars"></div>
+  </div>
+ </div>
+</section>
+
+<section id="magic">
+ <h2>Block size is 256 minus the interesting octet</h2>
+ <div class="two">
+  <div>
+   <p>The interesting octet is the one where the mask stops being 255. Subtract its value from 256 and you get the block size, also called the magic number. Subnets start at every multiple of it.</p>
+   <p><b>Why it works:</b> if an octet has 3 network bits, it has 5 host bits, and 5 bits can count 2<sup>5</sup> = 32 values. 256 − 224 is just a shortcut for that same 32.</p>
+   <p>To find which octet is interesting, divide the prefix by 8. A /27 is 8+8+8+3, so it's the 4th octet with 3 ones. A /20 is 8+8+4, so it's the 3rd octet with 4 ones (240, block 16).</p>
+  </div>
+  <div class="card ex">
+   <h3>Worked example: /27</h3>
+   <ol>
+    <li>27 = 8 + 8 + 8 + <b>3</b>, so the 4th octet is interesting.</li>
+    <li>3 ones = <code>11100000</code> = 224.</li>
+    <li>256 − 224 = <b>32</b>.</li>
+    <li>Subnets: .0, .32, .64, .96, .128, .160, .192, .224</li>
+   </ol>
+   <p class="note">Same trick at /20: 256 − 240 = 16, so subnets go 10.1.0.0, 10.1.16.0, 10.1.32.0 and so on in the 3rd octet.</p>
+  </div>
+ </div>
+</section>
+
+<section id="netbc">
+ <h2>Network is the multiple at or below; broadcast is one before the next</h2>
+ <div class="two">
+  <div>
+   <p>Take the interesting octet of the address and round it down to a multiple of the block size. That's the network address (host bits all 0). Octets to its right become 0.</p>
+   <p>The broadcast is the last address before the next block (host bits all 1): network + block − 1, and octets to its right become 255.</p>
+   <p>The usable range sits between them: network + 1 up to broadcast − 1.</p>
+   <button class="small" data-load="192.168.10.77/27">Load this example in the playground</button>
+  </div>
+  <div class="card ex">
+   <h3>Worked example: 192.168.10.77/27</h3>
+   <ol>
+    <li>Block size is 32 (from the last section).</li>
+    <li>Multiples of 32: 64, 96. 77 falls between, so round down to <b>64</b>.</li>
+    <li>Network: <code>192.168.10.64</code></li>
+    <li>Broadcast: 64 + 32 − 1 = 95, so <code>192.168.10.95</code></li>
+    <li>Usable: <code>.65</code> to <code>.94</code></li>
+   </ol>
+   <p class="note">Third-octet case: 172.16.45.9/20. Block 16, 45 rounds down to 32, so network 172.16.32.0 and broadcast 172.16.47.255.</p>
+  </div>
+ </div>
+</section>
+
+<section id="hosts">
+ <h2>Usable hosts are 2 to the host bits, minus 2</h2>
+ <div class="two">
+  <div>
+   <p>Host bits = 32 − prefix. A /27 has 5 host bits, so 2<sup>5</sup> = 32 addresses. Two of them are taken (the network address and the broadcast), leaving <b>30 usable</b>.</p>
+   <p>Two exam traps: a <b>/31</b> has 2 addresses and is used for point-to-point links with no network or broadcast address. A <b>/32</b> is a single host, like a loopback or a host route.</p>
+  </div>
+  <div class="card">
+   <h3>Usable hosts by prefix</h3>
+   <div class="bars" id="hbars"></div>
+   <p class="note">Each step down the list doubles the size of the subnet.</p>
+  </div>
+ </div>
+</section>
+
+<section id="sizing">
+ <h2>Sizing: find the smallest power of 2 that fits</h2>
+ <div class="two">
+  <div class="card ex">
+   <h3>"I need 50 hosts"</h3>
+   <ol>
+    <li>Find the smallest h where 2<sup>h</sup> − 2 ≥ 50.</li>
+    <li>2<sup>5</sup> − 2 = 30 (too small), 2<sup>6</sup> − 2 = 62 (fits).</li>
+    <li>6 host bits, so prefix = 32 − 6 = <b>/26</b>.</li>
+   </ol>
+  </div>
+  <div class="card ex">
+   <h3>"Split a /24 into 5 subnets"</h3>
+   <ol>
+    <li>Borrow b bits where 2<sup>b</sup> ≥ 5.</li>
+    <li>2<sup>2</sup> = 4 (too few), 2<sup>3</sup> = 8 (fits).</li>
+    <li>New prefix = 24 + 3 = <b>/27</b>, each with 30 usable hosts.</li>
+   </ol>
+  </div>
+ </div>
+ <p class="note">Memorise 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024 and sizing questions become lookups.</p>
+</section>
+
+<section id="quiz">
+ <h2>Quiz: it learns what you miss</h2>
+ <p>Random problems from every topic. Each miss makes that kind of question show up more often until you start getting it right.</p>
+ <div class="quiz">
+  <div>
+   <div class="modes" id="modes"></div>
+   <div class="qcard">
+    <div class="qtype" id="qtype"></div>
+    <div class="qtext" id="qtext"></div>
+    <form id="qf" class="row">
+     <div style="flex:1 1 200px"><label for="qa" class="note">Your answer</label><input type="text" id="qa" inputmode="decimal" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+     <button type="submit" id="qgo">Check</button>
+    </form>
+    <div id="fb"></div>
+   </div>
+  </div>
+  <div class="card">
+   <div class="score" id="score"></div>
+   <h3>Your weak spots</h3>
+   <p class="note">Accuracy per question type. Red names are getting extra practice.</p>
+   <div class="wk" id="wk"></div>
+   <p style="margin-top:14px"><button class="ghost small" id="reset" type="button">Reset my stats</button> <span class="note" id="resetnote"></span></p>
+  </div>
+ </div>
+</section>
+</main>
+<footer class="wrap">Built for Network+ study. Your quiz stats stay in this browser only.</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const toI=s=>{const p=String(s).trim().split('.');if(p.length!==4)return null;let n=0;for(const x of p){if(!/^\d{1,3}$/.test(x)||+x>255)return null;n=n*256+ +x}return n};
+const toS=n=>[24,16,8,0].map(s=>(n>>>s)&255).join('.');
+const mask=p=>p===0?0:(0xFFFFFFFF<<(32-p))>>>0;
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const MV=[128,192,224,240,248,252,254,255];
+
+function info(ip,p){
+ const m=mask(p),net=(ip&m)>>>0,bc=(net|(~m>>>0))>>>0,hb=32-p;
+ const k=p>=32?3:Math.floor(p/8),ones=p-8*k,mo=k<4?(m>>>(24-8*k))&255:255,blk=256-mo;
+ const hosts=p===32?1:p===31?2:2**hb-2;
+ return{m,net,bc,hb,k,ones,mo,blk,hosts,first:p>=31?net:net+1,last:p>=31?bc:bc-1};
+}
+const ord=['1st','2nd','3rd','4th'];
+
+/* playground */
+const S={play:{ip:'192.168.10.77',p:27},stats:{},q:null,ans:null,mode:'mixed',streak:0,best:0};
+function drawPlay(){
+ const ipv=toI($('pip').value),p=+$('pp').value;
+ $('pfxv').textContent='/'+p;
+ const ip=ipv===null?0:ipv;
+ let h='';
+ for(let o=0;o<4;o++){
+  h+='<div class="oct">';
+  for(let b=0;b<8;b++){const i=o*8+b,bit=(ip>>>(31-i))&1;h+=`<div class="b${i<p?' n':''}">${bit}</div>`}
+  h+=`<div class="v">${(ip>>>(24-8*o))&255}</div></div>`;
+ }
+ $('bits').innerHTML=h;
+ if(ipv===null){$('ro').innerHTML='<div style="grid-column:1/-1"><span>Hmm</span><b>Type an address like 10.0.5.200</b></div>';$('psteps').innerHTML='';return}
+ const I=info(ip,p);
+ const c=[['Mask',toS(I.m)],['Block size',p%8===0&&p<32?'256 (whole octet)':I.blk],['Network',toS(I.net)],['Broadcast',toS(I.bc)],['Usable range',p>=31?`${toS(I.first)} – ${toS(I.last)}`:`${toS(I.first)} – ${toS(I.last)}`],['Usable hosts',I.hosts.toLocaleString()]];
+ $('ro').innerHTML=c.map(([a,b],i)=>`<div class="${i===5||i===1?'big':''}"><span>${a}</span><b>${b}</b></div>`).join('');
+ let st=[];
+ if(p%8===0||p>=31){st=[`/${p} has ${I.hb} host bits.`,p>=31?(p===31?'A /31 is a point-to-point link: both addresses are usable.':'A /32 is one single host.'):`The mask ends on an octet boundary, so just zero out the host octets for the network and set them to 255 for the broadcast.`]}
+ else{const o=(ip>>>(24-8*I.k))&255;st=[`${p} = ${'8 + '.repeat(I.k)}${I.ones}, so the ${ord[I.k]} octet is interesting.`,`${I.ones} ones = ${MV[I.ones-1]}, and 256 − ${MV[I.ones-1]} = ${I.blk}.`,`${o} rounds down to ${Math.floor(o/I.blk)*I.blk}, the network. Next block starts at ${Math.floor(o/I.blk)*I.blk+I.blk}, so broadcast is one before it.`,`2^${I.hb} − 2 = ${I.hosts.toLocaleString()} usable hosts.`]}
+ $('psteps').innerHTML=st.map(s=>`<li>${s}</li>`).join('');
+ S.play={ip:$('pip').value,p};
+}
+$('pip').addEventListener('input',drawPlay);$('pp').addEventListener('input',drawPlay);
+document.querySelectorAll('[data-load]').forEach(b=>b.addEventListener('click',()=>{const[a,p]=b.dataset.load.split('/');$('pip').value=a;$('pp').value=p;drawPlay();$('play').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})}));
+
+$('mbars').innerHTML=MV.map((v,i)=>`<div class="bar"><b>${i+1} one${i?'s':''}</b><span class="mono">${v}</span><div class="t"><div class="f" style="width:${Math.max(18,(256-v)/128*100)}%">block ${256-v}</div></div></div>`).join('');
+$('hbars').innerHTML=[30,29,28,27,26,25,24].map(p=>{const h=2**(32-p)-2;return`<div class="bar"><b>/${p}</b><span class="mono">${h}</span><div class="t"><div class="f" style="width:${Math.max(10,h/254*100)}%">${32-p} host bits</div></div></div>`}).join('');
+
+/* binary row */
+const PV=[128,64,32,16,8,4,2,1];let lad=172;
+$('lad').innerHTML=PV.map(v=>`<span>${v}</span>`).join('')+PV.map(v=>`<button type="button" data-v="${v}"></button>`).join('');
+function drawLad(){
+ $('lad').querySelectorAll('button').forEach(b=>{const v=+b.dataset.v,on=!!(lad&v);b.textContent=on?1:0;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',`${v} is ${on?'on':'off'}`)});
+ const on=PV.filter(v=>lad&v);
+ $('ladsum').textContent=on.length>1?`${on.join(' + ')} = ${lad}`:`= ${lad}`;
+}
+$('lad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lad^=+b.dataset.v;drawLad()});
+drawLad();
+
+/* quiz */
+const rip=()=>{const r=ri(0,2);return r===0?(10*2**24+ri(0,255)*65536+ri(0,255)*256+ri(1,254)):r===1?(172*2**24+ri(16,31)*65536+ri(0,255)*256+ri(1,254)):(192*2**24+168*65536+ri(0,255)*256+ri(1,254))};
+const rp=()=>{let p;do p=ri(17,30);while(p%8===0);return p};
+const why=(ip,p)=>{const I=info(ip,p),o=(ip>>>(24-8*I.k))&255,n=Math.floor(o/I.blk)*I.blk;return[`/${p} = ${'8 + '.repeat(I.k)}${I.ones}, so the ${ord[I.k]} octet is interesting: ${MV[I.ones-1]}.`,`Block size: 256 − ${MV[I.ones-1]} = ${I.blk}.`,`${o} rounds down to ${n} (a multiple of ${I.blk}), so the network is ${toS(I.net)}.`,`Broadcast is ${n} + ${I.blk} − 1 = ${n+I.blk-1}${I.k<3?' with 255s after it':''}: ${toS(I.bc)}.`]};
+const T={
+ mask:{n:'Prefix to mask',g(){const p=ri(9,30);return{q:`What is the subnet mask for <code>/${p}</code>?`,a:toS(mask(p)),k:'ip',w:[p%8?`${p} = ${'8 + '.repeat(Math.floor(p/8))}${p%8}.`:`${p} = ${Array(p/8).fill(8).join(' + ')}.`,p%8?`Full octets are 255, the next has ${p%8} ones = ${MV[p%8-1]}, the rest are 0.`:'That lands exactly on an octet boundary.',`Mask: ${toS(mask(p))}`]}}},
+ prefix:{n:'Mask to prefix',g(){const p=ri(9,30);return{q:`<code>${toS(mask(p))}</code> is what prefix length?`,a:p,k:'num',w:[`Count the ones: each 255 is 8.`,p%8?`${MV[p%8-1]} is ${p%8} ones.`:'No partial octet here.',`${Math.floor(p/8)} × 8 + ${p%8} = /${p}`]}}},
+ block:{n:'Block size',g(){const p=rp(),I=info(0,p);return{q:`What is the block size (magic number) for <code>/${p}</code>, and in which octet? Just give the block size.`,a:I.blk,k:'num',w:[`/${p} = ${'8 + '.repeat(I.k)}${I.ones}: ${ord[I.k]} octet, ${I.ones} ones = ${MV[I.ones-1]}.`,`256 − ${MV[I.ones-1]} = ${I.blk}.`]}}},
+ net:{n:'Network address',g(){const ip=rip(),p=rp();return{q:`What is the network address of <code>${toS(ip)}/${p}</code>?`,a:toS(info(ip,p).net),k:'ip',w:why(ip,p).slice(0,3)}}},
+ bc:{n:'Broadcast address',g(){const ip=rip(),p=rp();return{q:`What is the broadcast address of <code>${toS(ip)}/${p}</code>?`,a:toS(info(ip,p).bc),k:'ip',w:why(ip,p)}}},
+ range:{n:'First / last usable',g(){const ip=rip(),p=rp(),I=info(ip,p),f=Math.random()<.5;return{q:`What is the <b>${f?'first':'last'}</b> usable host in <code>${toS(ip)}/${p}</code>?`,a:toS(f?I.first:I.last),k:'ip',w:[...why(ip,p),f?`First usable = network + 1: ${toS(I.first)}.`:`Last usable = broadcast − 1: ${toS(I.last)}.`]}}},
+ hosts:{n:'Usable hosts',g(){const p=ri(16,30),h=2**(32-p)-2;return{q:`How many usable hosts are in a <code>/${p}</code>?`,a:h,k:'num',w:[`Host bits: 32 − ${p} = ${32-p}.`,`2^${32-p} = ${(h+2).toLocaleString()}, minus network and broadcast = ${h.toLocaleString()}.`]}}},
+ size:{n:'Size for N hosts',g(){const N=pick([ri(3,14),ri(15,60),ri(61,250),ri(251,1000),ri(1001,4000)]);let h=2;while(2**h-2<N)h++;return{q:`A subnet needs <b>${N}</b> hosts. What's the smallest subnet (largest prefix) that fits?`,a:32-h,k:'num',w:[`Find the smallest h where 2^h − 2 ≥ ${N}.`,`2^${h-1} − 2 = ${2**(h-1)-2} is too small; 2^${h} − 2 = ${2**h-2} fits.`,`${h} host bits, so 32 − ${h} = /${32-h}.`]}}},
+ borrow:{n:'Split into N subnets',g(){const base=pick([16,20,24]),N=ri(3,base===24?40:60);let b=1;while(2**b<N)b++;return{q:`You split a <code>/${base}</code> into <b>${N}</b> equal subnets. What's the new prefix?`,a:base+b,k:'num',w:[`Borrow b bits where 2^b ≥ ${N}.`,`2^${b-1} = ${2**(b-1)} is too few; 2^${b} = ${2**b} works.`,`${base} + ${b} = /${base+b}.`]}}}
+};
+const keys=Object.keys(T);
+const st=k=>S.stats[k]||(S.stats[k]={r:0,w:0});
+const weight=k=>{const s=st(k);return Math.min(6,Math.max(.4,(2*s.w+1)/(s.r+1)))};
+const isWeak=k=>{const s=st(k);return s.w>0&&s.w/(s.r+s.w)>=.34};
+function nextQ(){
+ let k;
+ if(S.mode!=='mixed'&&S.mode!=='weak')k=S.mode;
+ else{const pool=S.mode==='weak'?keys.filter(isWeak):keys;const P=pool.length?pool:keys;const tot=P.reduce((a,x)=>a+weight(x),0);let r=Math.random()*tot;k=P.find(x=>(r-=weight(x))<0)||P[0]}
+ S.q={t:k,...T[k].g()};S.ans=null;drawQ();
+}
+const GOOD=['Nailed it.','Clean. The router is quietly jealous.','Correct, and you didn\'t even need a calculator.','Binary bows to you.','That one goes on the fridge.'];
+const BAD=['Not quite. Off-by-one errors claim another victim.','Nope, but now you know where the trap is.','Close. The broadcast address is smirking at you.','Wrong, but this is exactly how it sticks.'];
+function norm(v,k){v=String(v).trim().replace(/\s+/g,'').replace(/^\//,'').replace(/,/g,'');if(k==='ip'){const n=toI(v);return n===null?null:toS(n)}const n=parseInt(v,10);return isNaN(n)?null:n}
+function drawQ(){
+ const q=S.q;$('qtype').textContent=T[q.t].n;$('qtext').innerHTML=q.q;
+ $('qa').value=S.ans?S.ans.v:'';
+ $('qgo').textContent=S.ans?'Next question':'Check';
+ if(S.ans){const g=S.ans.ok;$('fb').innerHTML=`<div class="fb ${g?'good':'bad'}"><h3>${S.ans.msg}</h3>${g?'':`<p>Answer: <b class="mono">${q.a}</b></p>`}<ol>${q.w.map(x=>`<li>${x}</li>`).join('')}</ol></div>`}
+ else $('fb').innerHTML='';
+ drawStats();
+}
+function drawStats(){
+ const R=keys.reduce((a,k)=>a+st(k).r,0),W=keys.reduce((a,k)=>a+st(k).w,0);
+ $('score').innerHTML=`<div><b>${R+W?Math.round(R/(R+W)*100)+'%':'–'}</b><span>accuracy</span></div><div><b>${R+W}</b><span>answered</span></div><div><b>${S.streak}</b><span>streak (best ${S.best})</span></div>`;
+ $('wk').innerHTML=keys.map(k=>{const s=st(k),n=s.r+s.w,pc=n?Math.round(s.r/n*100):0,wk=isWeak(k);return`<div class="r${wk?' weak':''}"><span class="n">${T[k].n}</span><div class="t"><div class="f" style="width:${n?pc:0}%;background:${wk?'var(--red)':'var(--ok)'}"></div></div><span class="p">${n?pc+'%':'new'}</span></div>`}).join('');
+ const weakN=keys.filter(isWeak).length;
+ $('modes').innerHTML=[['mixed','Mixed, weak spots first'],['weak',`Only weak spots${weakN?' ('+weakN+')':''}`],...keys.map(k=>[k,T[k].n])].map(([m,l])=>`<button type="button" class="ghost small" data-m="${m}" aria-pressed="${S.mode===m}">${l}</button>`).join('');
+}
+$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;S.mode=b.dataset.m;nextQ();$('qa').focus({preventScroll:true})});
+$('qf').addEventListener('submit',e=>{
+ e.preventDefault();
+ if(S.ans){nextQ();$('qa').focus({preventScroll:true});return}
+ const q=S.q,v=$('qa').value;if(!v.trim())return;
+ const ok=norm(v,q.k)===q.a,s=st(q.t);
+ ok?s.r++:s.w++;S.streak=ok?S.streak+1:0;S.best=Math.max(S.best,S.streak);
+ S.ans={v,ok,msg:pick(ok?GOOD:BAD)};save();drawQ();
+});
+$('reset').addEventListener('click',()=>{const n=$('resetnote');if(n.dataset.c){S.stats={};S.streak=0;S.best=0;save();n.textContent='Fresh start.';delete n.dataset.c;drawStats()}else{n.dataset.c=1;n.textContent='Tap again to confirm.'}});
+
+const LS='subnet-course-v1';
+function save(){try{localStorage.setItem(LS,JSON.stringify({stats:S.stats,best:S.best}))}catch(e){}}
+function start(d){
+ try{const x=JSON.parse(localStorage.getItem(LS)||'null');if(x){S.stats=x.stats||{};S.best=x.best||0}}catch(e){}
+ if(d&&d.q){Object.assign(S,d)}
+ if(S.play){$('pip').value=S.play.ip;$('pp').value=S.play.p}
+ drawPlay();
+ if(S.q&&T[S.q.t])drawQ();else nextQ();
+}
+window.claude?.hot?.snapshot?.(()=>({...S,ans:S.ans,play:S.play}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
